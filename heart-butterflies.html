@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A game for my love, Zahra</title>
+<meta name="claude:search" content="A game for Zahra: catch butterflies with heart-shaped wings before they escape the screen. Endless levels get faster with smaller butterflies, a best score is saved, and losing earns a kiss.">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--top:#ffe3ec;--bottom:#e9d9ff;--ink:#a8235c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--top:#1b1038;--bottom:#4a1747;--ink:#ffc2da}}
+:root[data-theme="dark"]{color-scheme:dark;--top:#1b1038;--bottom:#4a1747;--ink:#ffc2da}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:linear-gradient(var(--top),var(--bottom));font-family:system-ui,sans-serif;color:var(--ink)}
+h1.plain{font:600 2.2rem/1.25 system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+#hud,#bar{position:fixed;left:0;right:0;display:flex;justify-content:space-between;gap:8px;padding:12px 14px;font-size:1.25rem;pointer-events:none}
+#hud{top:0;padding-top:calc(12px + env(safe-area-inset-top,0px))}
+#bar{bottom:0;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));justify-content:flex-end}
+#bar button{pointer-events:auto;font-size:1.1rem;padding:6px 16px}
+button{font:inherit;color:#fff;background:#d92f6b;border:0;border-radius:99px;padding:10px 34px;font-size:1.7rem;cursor:pointer}
+#screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-size:1.35rem;background:color-mix(in srgb,var(--top) 82%,transparent)}
+#screen[hidden]{display:none}
+h1{font:400 clamp(3rem,14vw,5.5rem)/1.15 "Great Vibes",cursive;margin:0}
+#screen p{margin:0;max-width:22em}
+#kiss{font-size:7rem;line-height:1;animation:kiss 1.2s ease-in-out infinite}
+@keyframes kiss{50%{transform:scale(1.25) rotate(-8deg)}}
+@media (prefers-reduced-motion:reduce){#kiss{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Flying heart butterflies. Tap them to catch them."></canvas>
+<div id="hud"><span id="lv"></span><span id="sc"></span><span id="ms"></span></div>
+<div id="bar"><button id="snd">Sound on</button><button id="pz">Pause</button></div>
+<div id="screen">
+<h1>A game for my love, Zahra</h1>
+<p>Catch butterflies before they fly away. 💌 love note, ⏳ slow time, 🧲 catch more, ❤️ shield. More than 5 escapes ends the game.</p>
+<p id="best"></p>
+<button id="go">Play</button>
+<button id="song" hidden>Play a love melody</button>
+</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const colors=['#ff4d80','#ff85a8','#e5489a','#b26bff','#ff6b6b','#ffa23a'];
+const R=(a,b)=>a+Math.random()*(b-a);
+let W,H,words=[],flies=[],hearts=[];
+
+function heart(s){
+  x.beginPath();x.moveTo(0,s*.9);
+  x.bezierCurveTo(-s*1.6,-s*.1,-s*.8,-s*1.3,0,-s*.45);
+  x.bezierCurveTo(s*.8,-s*1.3,s*1.6,-s*.1,0,s*.9);
+  x.fill();
+}
+function resize(){
+  const d=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+  const cols=W<600?2:4,rows=6;
+  words=[];
+  for(let i=0;i<cols*rows;i++)words.push({
+    x:(i%cols+R(.35,.65))*W/cols,y:(Math.floor(i/cols)+R(.3,.7))*H/rows,
+    s:R(18,32),a:R(-.25,.25),p:R(0,6.3)});
+}
+let state='start',level=1,score=0,caught=0,missed=0,wait=0,banner=0,sound=true,ac;
+let best={score:0,level:1},combo=0,slow=0,shield=0,pending=null,noteNo=0;
+const notes=['Zahra, you are my favorite hello and my hardest goodbye.','Every butterfly here is one of the ones you give me.','Home is wherever you are smiling.','If I had infinite levels, I would spend them all with you.','You make ordinary days feel like gifts.'];
+const icons={gold:'💌',clock:'⏳',magnet:'🧲',life:'❤️'};
+const skies=[[['#ffe3ec','#e9d9ff'],['#1b1038','#4a1747']],[['#ffd0b0','#ffb3cf'],['#3a1540','#8a3a2e']],[['#d5d8ff','#f1dcff'],['#060a24','#232a63']],[['#fff0f6','#ffc9de'],['#2a1024','#6b2450']]];
+function sky(){
+  const d=getComputedStyle(document.documentElement).colorScheme==='dark'?1:0;
+  const [a,b]=skies[(level-1)%4][d];document.body.style.background=`linear-gradient(${a},${b})`;
+}
+try{best=JSON.parse(localStorage.getItem('zahra-best'))||best}catch(e){}
+const $=id=>document.getElementById(id);
+const need=()=>8+Math.min(level,7);
+function hud(){
+  $('lv').textContent=`Level ${level} (${caught}/${need()})`;
+  $('sc').textContent=`Score ${score}`+(combo>=5?` x${1+Math.floor(combo/5)}`:'');
+  $('ms').textContent=`Escaped ${Math.min(missed,6)}/5`+(shield?` 🛡${shield}`:'');
+}
+function showBest(){$('best').textContent=`Best score ${best.score}, best level ${best.level}`}
+function tone(f,len,vol=.12){
+  if(!sound)return;
+  try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();
+  o.frequency.value=f;g.gain.setValueAtTime(vol,ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+len);
+  o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+len);}catch(e){}
+}
+function newFly(){
+  const left=Math.random()<.5,px=left?-25:W+25,py=R(90,H-100);
+  const small=Math.random()<Math.min(.1+level*.05,.55);
+  const size=small?Math.max(11,17-level*.5):Math.max(18,28-level*.6);
+  const r=Math.random(),kind=r<.05?'gold':r<.08?'clock':r<.11?'magnet':r<.14?'life':'';
+  return {kind,hp:!kind&&level>=4&&Math.random()<.18?2:1,zig:level>=3&&Math.random()<.25,x:px,y:py,dir:Math.atan2(R(90,H-100)-py,(left?W:0)-px),
+    speed:(55+22*Math.sqrt(level-1)*2+level*3)*R(.85,1.2)*Math.min(1,.6+W/1000),
+    size,small,inside:false,age:0,color:kind==='gold'?'#ffc400':colors[Math.floor(R(0,colors.length))],p:R(0,6.3)};
+}
+function wing(f,side,open){
+  x.save();x.scale(side*open,1);x.fillStyle=f.color;
+  x.save();x.translate(f.size*.8,-f.size*.35);x.rotate(.8);heart(f.size*.75);
+  x.fillStyle='#fff6';heart(f.size*.3);x.restore();
+  x.save();x.translate(f.size*.55,f.size*.5);x.rotate(2.1);heart(f.size*.5);x.restore();
+  x.restore();
+}
+function burst(px,py){
+  for(let i=0;i<28;i++){
+    const a=R(0,6.3),v=R(50,240);
+    hearts.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,s:R(5,12),life:1,
+      color:colors[Math.floor(R(0,colors.length))],a:R(-.6,.6)});
+  }
+}
+function buzz(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
+function grab(f){
+  flies.splice(flies.indexOf(f),1);burst(f.x,f.y);combo++;caught++;
+  score+=(f.small?20:10)*(1+Math.floor(combo/5))*(f.kind==='gold'?5:1);
+  if(f.kind==='clock')slow=6;
+  if(f.kind==='life')shield++;
+  if(f.kind==='gold')pending=['A love note',notes[noteNo++%notes.length],'💌'];
+}
+c.addEventListener('pointerdown',e=>{
+  if(state!=='play')return;
+  const dist=f=>Math.hypot(f.x-e.clientX,f.y-e.clientY);
+  const f=flies.filter(f=>dist(f)<Math.max(34,f.size*2)).sort((a,b)=>dist(a)-dist(b))[0];
+  if(!f)return;
+  buzz(20);tone(f.small?880:660,.18);
+  if(f.hp>1){f.hp--;burst(f.x,f.y);return;}
+  grab(f);
+  if(f.kind==='magnet')flies.slice().sort((a,b)=>dist(a)-dist(b)).slice(0,3).forEach(grab);
+  if(caught>=need()){
+    level++;caught=0;banner=2;tone(1175,.5);burst(W/2,H/2);sky();
+    if(level%5===0)pending=['Surprise, Zahra!',`Level ${level}! Here is a bouquet for you. Close your eyes and picture our happiest day. I want a thousand more like it.`,'💐'];
+  }
+  save();hud();
+  if(pending){state='pause';panel(pending[0],pending[1],'Keep playing',pending[2]);pending=null;}
+});
+function save(){
+  best={score:Math.max(best.score,score),level:Math.max(best.level,level)};
+  try{localStorage.setItem('zahra-best',JSON.stringify(best))}catch(e){}
+}
+function panel(title,text,btn,icon){
+  $('song').hidden=state!=='over';
+  const el=$('screen');
+  el.querySelector('h1').textContent=title;
+  el.querySelector('h1').className='plain';
+  el.querySelector('p').textContent=text;
+  $('kiss')?.remove();
+  if(icon)el.insertAdjacentHTML('afterbegin',`<div id="kiss" aria-hidden="true">${icon}</div>`);
+  $('go').textContent=btn;showBest();el.hidden=false;
+}
+$('go').onclick=()=>{
+  if(state!=='pause'){level=1;score=caught=missed=combo=slow=shield=0;sky();flies=[];hearts=[];wait=0;banner=2;}
+  state='play';$('song').hidden=true;$('screen').hidden=true;hud();tone(523,.2);
+};
+function pause(){if(state==='play'){state='pause';panel('Paused','Zahra, the butterflies are waiting for you.','Resume')}}
+$('pz').onclick=pause;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound off'};
+const tune=[523,659,784,988,880,784,659,698,880,1047,988,784];
+$('song').onclick=()=>tune.forEach((f,i)=>setTimeout(()=>tone(f,.7),i*330));
+let step=0;
+setInterval(()=>{if(state==='play')tone([262,330,392,494,440,392,349,330][step++%8],.5,.04)},450);
+function over(){
+  state='over';flies=[];save();tone(392,.6);
+  for(let i=0;i<5;i++)burst(R(40,W-40),R(80,H-80));
+  panel('A kiss for you, Zahra',`You reached level ${level} with ${score} points. Mwah! I love you.`,'Play again','💋');
+}
+let last=0;
+function frame(t){
+  const dt=Math.min((t-last)/1000,.05);last=t;const s=t/1000;
+  x.clearRect(0,0,W,H);
+  const ink=getComputedStyle(document.body).color;
+  x.textAlign='center';x.fillStyle=ink;
+  for(const w of words){
+    x.save();x.translate(w.x,w.y+(calm?0:Math.sin(s*.6+w.p)*8));x.rotate(w.a);
+    x.globalAlpha=.22+.16*Math.sin(s*.8+w.p);
+    x.font=`${w.s*.8}px system-ui,sans-serif`;x.fillText('I love you',0,0);x.restore();
+  }
+  const sp=slow>0?.4:1;
+  const deco=(level-1)%4;
+  if(deco>1){x.fillStyle=deco===2?'#ffd84d':'#ff8fb8';
+    for(let i=0;i<30;i++){const px=(i*137)%W,py=deco===2?(i*89)%H:(i*89+(calm?0:s*30))%H;
+      x.globalAlpha=.4+.3*Math.sin(s*2+i);x.beginPath();x.ellipse(px,py,deco===2?2:5,deco===2?2:3,i,0,6.3);x.fill();}
+    x.globalAlpha=1;}
+  if(state==='play'){
+    slow-=dt;
+    wait-=dt;banner-=dt;
+    if(wait<=0){flies.push(newFly());wait=Math.max(.45,1.5/(1+level*.12));}
+  }
+  for(let i=flies.length-1;i>=0;i--){
+    const f=flies[i];
+    if(state==='play'){
+      f.age+=dt;f.dir+=Math.sin(s*2+f.p)*dt*.9;
+      if(f.zig)f.dir+=Math.sin(s*5+f.p)*dt*4;
+      f.x+=Math.cos(f.dir)*f.speed*sp*dt;f.y+=(Math.sin(f.dir)*f.speed+Math.sin(s*6+f.p)*18)*sp*dt;
+      const out=f.x<-30||f.x>W+30||f.y<-30||f.y>H+30;
+      if(!out)f.inside=true;
+      else if(f.inside||f.age>8){
+        flies.splice(i,1);
+        if(f.kind)continue;
+        combo=0;if(shield)shield--;else missed++;tone(220,.25);buzz(80);hud();
+        if(missed>5){over();break;}
+        continue;
+      }
+    }
+    const open=calm?.9:.35+.65*Math.abs(Math.sin(s*9+f.p));
+    x.save();x.translate(f.x,f.y);x.rotate(Math.cos(f.dir)*.35);
+    wing(f,-1,open);wing(f,1,open);
+    x.font='18px system-ui';x.textAlign='center';
+    if(f.kind)x.fillText(icons[f.kind],0,f.size+20);
+    else if(f.hp>1)x.fillText('×2',0,f.size+18);
+    x.strokeStyle=ink;x.fillStyle=ink;x.lineWidth=1.5;x.lineCap='round';
+    x.beginPath();x.ellipse(0,0,2.5,f.size*.65,0,0,6.3);x.fill();
+    for(const d of[-1,1]){x.beginPath();x.moveTo(0,-f.size*.5);
+      x.quadraticCurveTo(d*3,-f.size,d*f.size*.45,-f.size*1.1);x.stroke();}
+    x.restore();
+  }
+  hearts=hearts.filter(h=>h.life>0);
+  for(const h of hearts){
+    h.vx*=.97;h.vy=h.vy*.97+90*dt;h.x+=h.vx*dt;h.y+=h.vy*dt;h.life-=dt*.65;
+    x.save();x.translate(h.x,h.y);x.rotate(h.a);x.globalAlpha=Math.max(0,h.life);
+    x.fillStyle=h.color;heart(h.s);x.restore();
+  }
+  if(state==='play'&&banner>0){
+    x.fillStyle=ink;x.font='600 40px system-ui,sans-serif';x.textAlign='center';
+    x.fillText('Level '+level,W/2,H*.3);
+  }
+  requestAnimationFrame(frame);
+}
+resize();showBest();sky();
+for(let i=0;i<6;i++){const f=newFly();f.x=R(40,W-40);flies.push(f);}
+addEventListener('resize',()=>{resize();});
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
