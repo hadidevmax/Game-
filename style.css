@@ -1,0 +1,70 @@
+:root {
+  --page: #fff;
+  --ink: #171717;
+  --muted: #555;
+  --line: #dedede;
+  --green: #4fc483;
+  --header: #fff;
+  --panel: #fff;
+  --shadow: 0 18px 45px rgba(0,0,0,.12);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: "DM Sans", Arial, sans-serif; transition: background .25s, color .25s; }
+.site-header { height: 92px; display: grid; grid-template-columns: 116px 1fr 92px 92px; align-items: stretch; background: var(--header); border-bottom: 1px solid var(--line); position: relative; z-index: 5; }
+.brand-mark, .brand-name, .theme-toggle, .menu-toggle { display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--line); }
+.brand-mark svg { width: 58px; height: 58px; fill: none; stroke: #49b97c; stroke-width: 2.8; stroke-linejoin: miter; }
+.brand-name { justify-content: flex-start; padding-left: 18px; color: var(--ink); text-decoration: none; font-size: 19px; font-weight: 700; letter-spacing: -.5px; }
+button { font: inherit; color: inherit; }
+.theme-toggle, .menu-toggle { border-top: 0; border-bottom: 0; border-left: 0; background: transparent; cursor: pointer; }
+.theme-toggle svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.theme-toggle .moon { display: none; }
+.menu-toggle { gap: 5px; flex-direction: column; }
+.menu-toggle span { display: block; width: 29px; height: 3px; background: var(--ink); }
+.menu-panel { display: none; position: absolute; z-index: 4; top: 92px; left: 0; right: 0; background: var(--panel); box-shadow: var(--shadow); }
+.menu-panel.open { display: block; }
+.menu-panel a { min-height: 66px; padding: 18px 44px; display: flex; align-items: center; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 21px; }
+.menu-panel a:hover { background: rgba(128,128,128,.08); }
+.menu-panel i { width: 11px; height: 11px; border-radius: 50%; background: #ef3340; margin-left: 12px; margin-top: -14px; }
+main { padding: 22px 16px 30px; }
+.hero-frame { max-width: 1100px; min-height: 1160px; margin: 0 auto; border: 2px dashed var(--line); position: relative; display: flex; justify-content: center; }
+.hero-content { width: 100%; max-width: 850px; padding: 128px 28px 80px; text-align: center; }
+h1 { margin: 0 auto 48px; font-size: clamp(42px, 6.6vw, 68px); line-height: 1.08; letter-spacing: -3.4px; font-weight: 800; }
+h1 sup { color: #aaa; font-size: .42em; vertical-align: super; margin-left: 3px; }
+.intro { max-width: 760px; margin: 0 auto; color: var(--muted); font-size: clamp(21px, 3vw, 29px); line-height: 1.55; letter-spacing: -.65px; }
+.intro strong { color: var(--ink); font-weight: 700; }
+.actions { margin: 58px auto 0; display: grid; gap: 22px; max-width: 590px; }
+.button { min-height: 82px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 23px; font-weight: 700; clip-path: polygon(4% 0, 96% 0, 100% 50%, 96% 100%, 4% 100%, 0 50%); transition: transform .18s, filter .18s; }
+.button:hover { transform: translateY(-2px); filter: brightness(1.04); }
+.button-primary { color: #fff; background: var(--green); }
+.button-secondary { color: #777; border: 0; outline: 1px solid var(--line); outline-offset: -2px; background: transparent; }
+.social-proof { margin: 92px auto 0; }
+.avatars { display: flex; justify-content: center; padding-left: 12px; }
+.avatar { width: 62px; height: 62px; margin-left: -10px; border: 3px solid var(--page); border-radius: 50%; display: grid; place-items: center; color: white; font-size: 14px; font-weight: 700; box-shadow: 0 1px 3px #0002; }
+.avatar-one { background: linear-gradient(145deg,#334b6b,#d19b77); }.avatar-two { background: linear-gradient(145deg,#161616,#98745b); }.avatar-three { background: linear-gradient(145deg,#d8c6a9,#77604f); }.avatar-four { background: linear-gradient(145deg,#65747b,#d4d0c8); }.avatar-five { background: linear-gradient(145deg,#263a26,#b58d57); }
+.social-proof p { margin: 27px 0 0; font-size: 23px; line-height: 1.55; color: var(--muted); font-weight: 600; }
+.social-proof p strong { color: var(--ink); font-weight: 700; }.stars { color: #f5c400; letter-spacing: 1px; white-space: nowrap; margin-left: 8px; font-size: 25px; }
+.corner { position: absolute; color: #c9cdd0; font-size: 30px; font-weight: 300; line-height: 1; }.corner-top { left: -9px; top: 4px; }.corner-bottom { right: -9px; bottom: 4px; }
+body.dark { --page: #252221; --ink: #f0eeee; --muted: #d0cccc; --line: #3a3635; --header: #252221; --panel: #252221; --green: #4fc483; --shadow: 0 18px 45px rgba(0,0,0,.35); }
+body.dark .theme-toggle .sun { display: none; } body.dark .theme-toggle .moon { display: block; }
+body.dark .button-secondary { color: #bcb8b7; }
+@media (min-width: 900px) { .hero-content { padding-top: 150px; } .hero-frame { min-height: 900px; } .actions { grid-template-columns: 1fr 1fr; max-width: 760px; } .social-proof { margin-top: 78px; } }
+@media (max-width: 560px) {
+  .site-header { height: 92px; grid-template-columns: 116px 1fr 92px 92px; }
+  .brand-name { font-size: 16px; padding-left: 16px; white-space: nowrap; }
+  .brand-mark svg { width: 58px; }
+  main { padding: 22px 16px 20px; }
+  .hero-frame { min-height: 1160px; }
+  .hero-content { padding: 130px 26px 70px; }
+  h1 { font-size: clamp(40px, 9.2vw, 58px); letter-spacing: -2.7px; line-height: 1.08; margin-bottom: 50px; }
+  .desktop-break { display: none; }
+  .intro { font-size: 22px; line-height: 1.55; }
+  .actions { margin-top: 58px; gap: 22px; }
+  .button { min-height: 83px; font-size: 21px; }
+  .social-proof { margin-top: 92px; }
+  .avatar { width: 62px; height: 62px; }
+  .social-proof p { font-size: 19px; line-height: 1.55; margin-top: 27px; }
+  .stars { display: inline-block; font-size: 23px; margin-left: 5px; }
+  .menu-panel { top: 92px; }
+}
+@media (max-width: 380px) { .site-header { grid-template-columns: 82px 1fr 54px 58px; }.brand-name { font-size: 13px; padding-left: 10px; }.brand-mark svg { width: 48px; }.theme-toggle svg { width: 22px; }.menu-toggle span { width: 24px; }.hero-content { padding-left: 18px; padding-right: 18px; } }
